@@ -1,4 +1,4 @@
-package com.example.rag_system_project;
+package com.example.rag_system_project.Service;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
@@ -8,7 +8,7 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 
 @Service
-class RagService {
+public class RagService {
 
     private final VectorStore vectorStore;
     private final ChatClient chatClient;

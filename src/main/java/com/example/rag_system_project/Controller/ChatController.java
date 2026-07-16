@@ -1,5 +1,6 @@
-package com.example.rag_system_project;
+package com.example.rag_system_project.Controller;
 
+import com.example.rag_system_project.Service.RagService;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
