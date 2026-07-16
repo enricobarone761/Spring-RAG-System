@@ -1,12 +1,9 @@
 package com.example.rag_system_project;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
 
-@RestController
-@RequestMapping("/api/rag")
+@Controller
 class ChatController {
 
     public final RagService ragService;
@@ -15,9 +12,14 @@ class ChatController {
         this.ragService = ragService;
     }
 
-    @GetMapping
+    @GetMapping("/")
+    public String index() {
+        return "index";
+    }
+
+    @GetMapping("/api/rag")
+    @ResponseBody
     public String ask(@RequestParam String q){
         return ragService.ask(q);
     }
-
 }

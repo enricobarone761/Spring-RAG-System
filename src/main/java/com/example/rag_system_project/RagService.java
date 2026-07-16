@@ -23,7 +23,7 @@ class RagService {
                 .builder()
                 .documentRetriever(
                         VectorStoreDocumentRetriever.builder()
-                        .similarityThreshold(0.50)
+                        .similarityThreshold(0.10)
                         .vectorStore(vectorStore)
                         .build()
                 )
