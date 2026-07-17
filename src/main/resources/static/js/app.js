@@ -1,6 +1,34 @@
 (function () {
   "use strict";
 
+  // ---- Markdown & KaTeX Setup ---------------------------------------------
+  if (window.marked) {
+    let katexExt = null;
+    if (typeof window.markedKatex === 'function') {
+      katexExt = window.markedKatex;
+    } else if (window.markedKatex && typeof window.markedKatex.markedKatex === 'function') {
+      katexExt = window.markedKatex.markedKatex;
+    } else if (window.markedKatex && typeof window.markedKatex.default === 'function') {
+      katexExt = window.markedKatex.default;
+    }
+
+    if (katexExt) {
+      window.marked.use(katexExt({
+        throwOnError: false
+      }));
+    }
+  }
+
+  const mdParser = {
+    parse: function(text) {
+      if (window.marked && typeof window.marked.parse === 'function') {
+        return window.marked.parse(text);
+      }
+      return escapeHtml(text).replace(/\n/g, '<br>');
+    }
+  };
+
+
   const chatInner = document.getElementById("chatInner");
   const chatScroll = document.getElementById("chatScroll");
   const emptyState = document.getElementById("emptyState");
@@ -41,6 +69,63 @@
     autoGrow();
     input.focus();
   });
+
+  // ---- File Upload --------------------------------------------------------
+  const uploadZone = document.getElementById("uploadZone");
+  const fileInput = document.getElementById("fileInput");
+
+  if (uploadZone && fileInput) {
+    uploadZone.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", async function () {
+      if (!this.files || this.files.length === 0) return;
+      const file = this.files[0];
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const originalText = uploadZone.innerHTML;
+      uploadZone.innerHTML = "<strong>Caricamento...</strong><br>Attendere prego...";
+      uploadZone.style.pointerEvents = "none";
+
+      try {
+        const res = await fetch("/api/documents/upload", {
+          method: "POST",
+          body: formData
+        });
+        if (res.ok) {
+          alert("Documento caricato con successo nel VectorStore!");
+        } else {
+          const errText = await res.text();
+          alert("Errore durante il caricamento: " + errText);
+        }
+      } catch (err) {
+        alert("Errore di rete durante il caricamento.");
+        console.error(err);
+      } finally {
+        uploadZone.innerHTML = originalText;
+        uploadZone.style.pointerEvents = "auto";
+        fileInput.value = "";
+      }
+    });
+
+    uploadZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      uploadZone.style.borderColor = "#FF5A1F";
+    });
+
+    uploadZone.addEventListener("dragleave", () => {
+      uploadZone.style.borderColor = "";
+    });
+
+    uploadZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      uploadZone.style.borderColor = "";
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        fileInput.dispatchEvent(new Event("change"));
+      }
+    });
+  }
 
   // ---- Helpers --------------------------------------------------------------
   function scrollToBottom() {
@@ -126,7 +211,7 @@
     row.innerHTML =
       '<div class="avatar assistant">K</div>' +
       '<div class="msg-bubble-wrap">' +
-      '<div class="msg-bubble">' + escapeHtml(message.content) + "</div>" +
+      '<div class="msg-bubble">' + mdParser.parse(message.content) + "</div>" +
       sourcesHtml +
       "</div>";
 
@@ -168,6 +253,7 @@
       const decoder = new TextDecoder("utf-8");
       let buffer = "";
       let currentEventData = [];
+      let fullContent = "";
 
       while (true) {
         const { value, done } = await reader.read();
@@ -179,7 +265,8 @@
           for (const line of lines) {
             if (line === "") {
               if (currentEventData.length > 0) {
-                bubble.textContent += currentEventData.join("\n");
+                fullContent += currentEventData.join("\n");
+                bubble.innerHTML = mdParser.parse(fullContent);
                 scrollToBottom();
                 currentEventData = [];
               }
@@ -190,7 +277,8 @@
         }
         if (done) {
           if (currentEventData.length > 0) {
-            bubble.textContent += currentEventData.join("\n");
+            fullContent += currentEventData.join("\n");
+            bubble.innerHTML = mdParser.parse(fullContent);
             scrollToBottom();
           }
           break;

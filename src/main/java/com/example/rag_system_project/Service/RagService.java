@@ -13,24 +13,24 @@ import reactor.core.publisher.Flux;
 @Service
 public class RagService {
 
-    private final VectorStore vectorStore;
     private final ChatClient chatClient;
+    private final QuestionAnswerAdvisor advisor;
 
-    public RagService(VectorStore vectorStore, ChatClient chatClient) {
-        this.vectorStore = vectorStore;
-        this.chatClient = chatClient;
+    public RagService(VectorStore vectorStore, ChatClient.Builder chatClient) {
+        this.chatClient = chatClient.build();
+
+        this.advisor = QuestionAnswerAdvisor
+                .builder(vectorStore)
+                .searchRequest(
+                        SearchRequest.builder()
+                                //.similarityThreshold(0.4)
+                                .topK(5)
+                                .build()
+                )
+                .build();
     }
 
     public Flux<String> ask(String question) {
-        var advisor = QuestionAnswerAdvisor.builder(vectorStore)
-                .searchRequest(
-                        SearchRequest.builder()
-                        //.similarityThreshold(0.2d)
-                        .topK(4)
-                        .build()
-                )
-                .build();
-
         return chatClient
                 .prompt()
                 .user(question)
