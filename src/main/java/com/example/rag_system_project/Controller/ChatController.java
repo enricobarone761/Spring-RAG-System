@@ -3,6 +3,7 @@ package com.example.rag_system_project.Controller;
 import com.example.rag_system_project.Service.RagService;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Flux;
 
 @Controller
 class ChatController {
@@ -20,7 +21,7 @@ class ChatController {
 
     @GetMapping("/api/rag")
     @ResponseBody
-    public String ask(@RequestParam String q){
-        return ragService.ask(q);
+    public Flux<String> ask(@RequestParam String prompt){
+        return ragService.ask(prompt);
     }
 }

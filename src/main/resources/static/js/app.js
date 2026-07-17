@@ -141,26 +141,61 @@
     if (!text) return;
 
     if (emptyState) emptyState.style.display = "none";
-
     appendUserMessage(text);
     input.value = "";
     autoGrow();
     sendBtn.disabled = true;
-
     appendTypingIndicator();
 
     try {
-      const res = await fetch("/api/query", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text })
+      const res = await fetch("/api/rag?prompt=" + encodeURIComponent(text), {
+        headers: {
+          "Accept": "text/event-stream"
+        }
       });
-
       if (!res.ok) throw new Error("Errore di rete: " + res.status);
 
-      const data = await res.json();
       removeTypingIndicator();
-      appendAssistantMessage(data);
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+      const row = document.createElement("div");
+      row.className = "msg-row assistant";
+      row.innerHTML = '<div class="avatar assistant">K</div><div class="msg-bubble-wrap"></div>';
+      row.querySelector(".msg-bubble-wrap").appendChild(bubble);
+      chatInner.appendChild(row);
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+      let currentEventData = [];
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (value) {
+          buffer += decoder.decode(value, { stream: !done });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (line === "") {
+              if (currentEventData.length > 0) {
+                bubble.textContent += currentEventData.join("\n");
+                scrollToBottom();
+                currentEventData = [];
+              }
+            } else if (line.startsWith("data:")) {
+              currentEventData.push(line.slice(5));
+            }
+          }
+        }
+        if (done) {
+          if (currentEventData.length > 0) {
+            bubble.textContent += currentEventData.join("\n");
+            scrollToBottom();
+          }
+          break;
+        }
+      }
     } catch (err) {
       removeTypingIndicator();
       appendAssistantMessage({
