@@ -37,6 +37,16 @@
   const sendBtn = document.getElementById("sendBtn");
   const newChatBtn = document.getElementById("newChatBtn");
 
+  // ---- Chat session state (chatId) ----------------------------------------
+  let chatId = generateUUID();
+
+  function generateUUID() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return "chat-" + Math.random().toString(36).substring(2, 15) + "-" + Date.now();
+  }
+
   // ---- Textarea auto-grow + enable/disable send button ------------------
   function autoGrow() {
     input.style.height = "auto";
@@ -68,6 +78,7 @@
     input.value = "";
     autoGrow();
     input.focus();
+    chatId = generateUUID();
   });
 
   // ---- File Upload --------------------------------------------------------
@@ -233,7 +244,8 @@
     appendTypingIndicator();
 
     try {
-      const res = await fetch("/api/rag?prompt=" + encodeURIComponent(text), {
+      const url = `/api/rag?chatId=${encodeURIComponent(chatId)}&prompt=${encodeURIComponent(text)}`;
+      const res = await fetch(url, {
         headers: {
           "Accept": "text/event-stream"
         }
