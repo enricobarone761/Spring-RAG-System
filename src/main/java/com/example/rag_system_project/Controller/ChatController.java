@@ -21,7 +21,10 @@ class ChatController {
 
     @GetMapping("/api/rag")
     @ResponseBody
-    public Flux<String> ask(@RequestParam String prompt){
-        return ragService.ask(prompt);
+    public Flux<String> ask(
+            @RequestParam String chatId,
+            @RequestParam String prompt) {
+        return ragService.ask(chatId, prompt);
     }
 }
+

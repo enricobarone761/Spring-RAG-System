@@ -3,6 +3,7 @@ package com.example.rag_system_project.Service;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -21,12 +22,15 @@ public class RagService {
         this.ragAdvisor = ragAdvisor;
     }
 
-    public Flux<String> ask(String question) {
+    public Flux<String> ask(String chatId, String question) {
         return chatClient
                 .prompt()
                 .user(question)
                 .advisors(memoryAdvisor, ragAdvisor)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatId))
                 .stream()
                 .content();
     }
 }
+
+
