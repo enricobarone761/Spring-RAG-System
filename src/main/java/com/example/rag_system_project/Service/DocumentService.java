@@ -1,6 +1,7 @@
 package com.example.rag_system_project.Service;
 
 import org.springframework.ai.reader.pdf.ParagraphPdfDocumentReader;
+import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 
 import org.springframework.stereotype.Service;
@@ -17,6 +18,9 @@ public class DocumentService {
 
     public void loadPdf(MultipartFile file){
         ParagraphPdfDocumentReader pdfReader = new ParagraphPdfDocumentReader(file.getResource());
-        vectorStore.add(pdfReader.get());
+        var splitter = TokenTextSplitter.builder().withChunkSize(200).withMinChunkSizeChars(100).build();
+        vectorStore.add(
+                splitter.apply( pdfReader.get() )
+        );
     }
 }

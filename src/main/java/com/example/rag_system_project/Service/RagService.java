@@ -1,12 +1,8 @@
 package com.example.rag_system_project.Service;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.api.Advisor;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
-import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
-import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
-import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -14,27 +10,22 @@ import reactor.core.publisher.Flux;
 public class RagService {
 
     private final ChatClient chatClient;
-    private final QuestionAnswerAdvisor advisor;
+    private final MessageChatMemoryAdvisor memoryAdvisor;
+    private final QuestionAnswerAdvisor ragAdvisor;
 
-    public RagService(VectorStore vectorStore, ChatClient.Builder chatClient) {
+    public RagService(ChatClient.Builder chatClient,
+                      MessageChatMemoryAdvisor memoryAdvisor,
+                      QuestionAnswerAdvisor ragAdvisor) {
         this.chatClient = chatClient.build();
-
-        this.advisor = QuestionAnswerAdvisor
-                .builder(vectorStore)
-                .searchRequest(
-                        SearchRequest.builder()
-                                //.similarityThreshold(0.4)
-                                .topK(5)
-                                .build()
-                )
-                .build();
+        this.memoryAdvisor = memoryAdvisor;
+        this.ragAdvisor = ragAdvisor;
     }
 
     public Flux<String> ask(String question) {
         return chatClient
                 .prompt()
                 .user(question)
-                .advisors(advisor)
+                .advisors(memoryAdvisor, ragAdvisor)
                 .stream()
                 .content();
     }
