@@ -22,12 +22,15 @@ public class RagService {
         this.ragAdvisor = ragAdvisor;
     }
 
-    public Flux<String> ask(String chatId, String question) {
+    public Flux<String> ask(String chatId, String userId, String question) {
+
+        String id = userId + ":" + chatId;
+
         return chatClient
                 .prompt()
                 .user(question)
-                .advisors(memoryAdvisor, ragAdvisor)
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatId))
+                .advisors(ragAdvisor, memoryAdvisor)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, id))
                 .stream()
                 .content();
     }

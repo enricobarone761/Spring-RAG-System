@@ -23,8 +23,9 @@ class ChatController {
     @ResponseBody
     public Flux<String> ask(
             @RequestParam String chatId,
+            @RequestParam String userId,
             @RequestParam String prompt) {
-        return ragService.ask(chatId, prompt);
+        return ragService.ask(chatId, userId, prompt);
     }
 }
 
